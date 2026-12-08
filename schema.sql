@@ -47,3 +47,13 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+-- MCP 调用日志表（后台「设置 → MCP」实时展示）
+CREATE TABLE IF NOT EXISTS mcp_request_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tool TEXT,
+  status TEXT,
+  duration_ms INTEGER,
+  client TEXT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
