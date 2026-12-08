@@ -2,21 +2,62 @@
 
 import { timingSafeEqual, checkLoginRateLimit, recordLoginFailure, clearLoginFailures, buildSessionCookie, MAX_TIMING_SAFE_INPUT_LENGTH } from '../_middleware';
 import { getTurnstileConfig, verifyTurnstileToken } from '../lib/turnstile';
-
-function escapeHTML(str) {
-  if (!str) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+import { escapeHTML } from '../lib/utils';
 
 async function createAdminSession(env, ttl = 86400) {
   const token = crypto.randomUUID();
   await env.NAV_AUTH.put(`session_${token}`, Date.now().toString(), { expirationTtl: ttl });
   return token;
+}
+
+// 读取后台管理员账号列表。
+//
+// 优先读取 KV 键 admin_accounts（JSON 数组，形如
+// [{"username":"admin","password":"..."},{"username":"root","password":"..."}]），
+// 支持多个管理员共存。该键不存在时回退到旧的 admin_username / admin_password
+// 单对配置，保持向后兼容：升级前的部署无需改动 KV 即可继续登录。
+//
+// 返回值约定：
+//   accounts —— 凭据数组；数组长度为 0 表示没有可用账号
+//   invalid  —— true 表示 admin_accounts 存在但格式非法，属于配置错误
+async function loadAdminCredentials(env) {
+  const rawAccounts = await env.NAV_AUTH.get('admin_accounts');
+
+  if (rawAccounts) {
+    let parsed;
+    try {
+      parsed = JSON.parse(rawAccounts);
+    } catch (e) {
+      console.error('admin_accounts is not valid JSON:', e);
+      return { accounts: [], invalid: true };
+    }
+
+    if (!Array.isArray(parsed)) {
+      console.error('admin_accounts must be a JSON array');
+      return { accounts: [], invalid: true };
+    }
+
+    const accounts = [];
+    for (const entry of parsed) {
+      if (!entry || typeof entry.username !== 'string' || typeof entry.password !== 'string') {
+        console.error('admin_accounts contains a malformed entry, ignored');
+        continue;
+      }
+      accounts.push({ username: entry.username, password: entry.password });
+    }
+
+    return { accounts, invalid: false };
+  }
+
+  // 兼容旧的单账号配置
+  const storedUsername = await env.NAV_AUTH.get('admin_username');
+  const storedPassword = await env.NAV_AUTH.get('admin_password');
+
+  if (!storedUsername || !storedPassword) {
+    return { accounts: [], invalid: false };
+  }
+
+  return { accounts: [{ username: storedUsername, password: storedPassword }], invalid: false };
 }
 
 // 暴力破解防护配置
@@ -198,26 +239,36 @@ export async function onRequestPost(context) {
       return renderLoginPage(turnstileResult.message, env);
     }
 
-    const storedUsername = await env.NAV_AUTH.get('admin_username');
-    const storedPassword = await env.NAV_AUTH.get('admin_password');
+    const { accounts, invalid } = await loadAdminCredentials(env);
 
-    if (!storedUsername || !storedPassword) {
+    if (invalid) {
+      return renderLoginPage('系统配置错误，请联系管理员', env);
+    }
+
+    if (accounts.length === 0) {
       console.error('Admin credentials not found in KV');
       return renderLoginPage('系统配置错误，请联系管理员', env);
     }
 
     // timingSafeEqual 对超过上限的输入直接返回 false（防止内存放大）。KV 里的凭据
     // 没有写入侧校验，这里显式报配置错误，避免表现为「密码明明对却永远登不上」。
-    if (storedUsername.length > MAX_TIMING_SAFE_INPUT_LENGTH || storedPassword.length > MAX_TIMING_SAFE_INPUT_LENGTH) {
+    if (accounts.some((a) => a.username.length > MAX_TIMING_SAFE_INPUT_LENGTH || a.password.length > MAX_TIMING_SAFE_INPUT_LENGTH)) {
       console.error(`Admin credentials exceed the supported length (${MAX_TIMING_SAFE_INPUT_LENGTH} characters)`);
       return renderLoginPage('系统配置错误，请联系管理员', env);
     }
 
-    // 使用恒定时间比较，防止时序攻击
-    // 两个字段都做恒定时间比较，避免用户名错误时短路泄露判断结果
-    const usernameValid = timingSafeEqual(name, storedUsername);
-    const passwordValid = timingSafeEqual(password, storedPassword);
-    const isValid = usernameValid && passwordValid;
+    // 使用恒定时间比较，防止时序攻击。
+    // 遍历全部账号而不是遇到匹配就 break：否则「第 N 个账号命中」与「第 N 个账号
+    // 不命中」的耗时不同，会泄露账号数量与命中位置。
+    // 两个字段都做恒定时间比较，避免用户名错误时短路泄露判断结果。
+    let isValid = false;
+    for (const account of accounts) {
+      const usernameValid = timingSafeEqual(name, account.username);
+      const passwordValid = timingSafeEqual(password, account.password);
+      if (usernameValid && passwordValid) {
+        isValid = true;
+      }
+    }
 
     if (isValid) {
       // 登录成功：清除失败计数

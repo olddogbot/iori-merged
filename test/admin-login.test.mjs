@@ -224,3 +224,125 @@ test('POST /admin/login preserves leading and trailing spaces in password', asyn
   assert.equal(response.status, 302);
   assert.match(response.headers.get('Set-Cookie'), /admin_session=/);
 });
+
+// ===== 多管理员账号（admin_accounts）=====
+
+test('POST /admin/login accepts the second account listed in admin_accounts', async () => {
+  const kv = createKv({
+    admin_accounts: JSON.stringify([
+      { username: 'admin', password: 'admin-pass' },
+      { username: 'root', password: 'root-pass' },
+    ]),
+  });
+  const response = await onRequestPost({
+    request: createLoginRequest({
+      username: 'root',
+      password: 'root-pass',
+      duration: '1',
+    }),
+    env: { NAV_AUTH: kv },
+  });
+
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('Location'), '/admin');
+  assert.match(response.headers.get('Set-Cookie'), /admin_session=/);
+});
+
+test('POST /admin/login still accepts the first account listed in admin_accounts', async () => {
+  const kv = createKv({
+    admin_accounts: JSON.stringify([
+      { username: 'admin', password: 'admin-pass' },
+      { username: 'root', password: 'root-pass' },
+    ]),
+  });
+  const response = await onRequestPost({
+    request: createLoginRequest({
+      username: 'admin',
+      password: 'admin-pass',
+      duration: '1',
+    }),
+    env: { NAV_AUTH: kv },
+  });
+
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get('Set-Cookie'), /admin_session=/);
+});
+
+test('POST /admin/login rejects an account that is not listed in admin_accounts', async () => {
+  const kv = createKv({
+    admin_accounts: JSON.stringify([
+      { username: 'admin', password: 'admin-pass' },
+      { username: 'root', password: 'root-pass' },
+    ]),
+  });
+  const response = await onRequestPost({
+    request: createLoginRequest({
+      username: 'intruder',
+      password: 'root-pass',
+      duration: '1',
+    }),
+    env: { NAV_AUTH: kv },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Set-Cookie'), null);
+  assert.match(await response.text(), /账号或密码错误/);
+});
+
+test('POST /admin/login prefers admin_accounts over the legacy single-account keys', async () => {
+  const kv = createKv({
+    admin_username: 'legacy',
+    admin_password: 'legacy-pass',
+    admin_accounts: JSON.stringify([
+      { username: 'root', password: 'root-pass' },
+    ]),
+  });
+  const response = await onRequestPost({
+    request: createLoginRequest({
+      username: 'legacy',
+      password: 'legacy-pass',
+      duration: '1',
+    }),
+    env: { NAV_AUTH: kv },
+  });
+
+  // 旧键不应再被接受，否则无法用 admin_accounts 覆盖默认账号
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Set-Cookie'), null);
+});
+
+test('POST /admin/login reports a config error when admin_accounts is not valid JSON', async () => {
+  const kv = createKv({
+    admin_accounts: 'not-json',
+  });
+  const response = await onRequestPost({
+    request: createLoginRequest({
+      username: 'root',
+      password: 'root-pass',
+      duration: '1',
+    }),
+    env: { NAV_AUTH: kv },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Set-Cookie'), null);
+  assert.match(await response.text(), /系统配置错误/);
+});
+
+test('POST /admin/login reports a config error when admin_accounts is not an array', async () => {
+  const kv = createKv({
+    admin_accounts: JSON.stringify({ username: 'root', password: 'root-pass' }),
+  });
+  const response = await onRequestPost({
+    request: createLoginRequest({
+      username: 'root',
+      password: 'root-pass',
+      duration: '1',
+    }),
+    env: { NAV_AUTH: kv },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Set-Cookie'), null);
+  assert.match(await response.text(), /系统配置错误/);
+});
