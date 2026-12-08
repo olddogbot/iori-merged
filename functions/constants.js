@@ -18,11 +18,11 @@
  */
 
 // 数据库 Schema 版本 - 修改此值会触发迁移
-// v12：待审核站点按同步分类读取时使用索引
-export const SCHEMA_VERSION = 'v12';
+// v13：合并书签同步表（自 v12）与 MCP 请求日志表后的统一 schema
+export const SCHEMA_VERSION = 'v13';
 
 // 上一个数据库 Schema 版本 - 仅用于首次迁移成功后 best-effort 清理旧迁移标记
-export const PREVIOUS_SCHEMA_VERSION = 'v11';
+export const PREVIOUS_SCHEMA_VERSION = 'v12';
 
 // 首页 HTML 缓存版本 - 修改此值会强制刷新首页缓存
 // v42：TTL 从 30 天缩短到 6 小时。缓存键还带 D1 generation，数据写入后轮换。
@@ -111,7 +111,16 @@ CREATE INDEX IF NOT EXISTS idx_sync_sites_site ON bookmark_sync_sites(site_id);
 CREATE TABLE IF NOT EXISTS bookmark_sync_delete_guards (
   id TEXT PRIMARY KEY,
   is_current INTEGER NOT NULL CONSTRAINT bookmark_sync_delete_current CHECK (is_current = 1)
-);
+  );
+-- MCP 调用日志：后台「设置 → MCP」实时展示，仅保留最近若干条
+CREATE TABLE IF NOT EXISTS mcp_request_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tool TEXT,
+  status TEXT,
+  duration_ms INTEGER,
+  client TEXT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );
 
 CREATE INDEX IF NOT EXISTS idx_sites_catelog_id ON sites(catelog_id);
 CREATE INDEX IF NOT EXISTS idx_sites_sort_order ON sites(sort_order);

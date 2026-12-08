@@ -157,7 +157,7 @@ test('GET /mcp returns service info when the token is valid', async () => {
   assert.equal(response.status, 200);
   assert.equal(body.name, 'iori-nav-mcp');
   assert.equal(body.protocolVersion, '2025-06-18');
-  assert.equal(body.tools.length, 11);
+  assert.equal(body.tools.length, 18);
 });
 
 // ---------- 协议 ----------
@@ -178,7 +178,7 @@ test('initialize reports the server info and tool capability', async () => {
   assert.equal(rpc.result.capabilities.tools.listChanged, false);
 });
 
-test('tools/list exposes exactly the 11 navigation tools', async () => {
+test('tools/list exposes exactly the 18 navigation tools', async () => {
   const response = await postWithBody({
     request: rpcRequest({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
     env: { NAV_AUTH: createKv({ mcp_api_key: API_KEY }), NAV_DB: createDb() },
@@ -189,12 +189,19 @@ test('tools/list exposes exactly the 11 navigation tools', async () => {
     'nav_add_category',
     'nav_add_site',
     'nav_clear_cache',
+    'nav_create_bookmark',
+    'nav_create_category',
+    'nav_delete_bookmark',
     'nav_delete_category',
     'nav_delete_site',
     'nav_export_sites',
     'nav_get_settings',
+    'nav_list_bookmarks',
     'nav_list_categories',
     'nav_list_sites',
+    'nav_refresh_cache',
+    'nav_update_bookmark',
+    'nav_update_category',
     'nav_update_settings',
     'nav_update_site',
   ]);

@@ -10,6 +10,7 @@
     window.AdminSettings.ai?.init?.();
     window.AdminSettings.backup?.init?.();
     window.AdminSettings.sync?.init?.();
+    window.AdminSettings.mcp?.init?.();
     window.AdminSettings.core?.init?.();
   };
 

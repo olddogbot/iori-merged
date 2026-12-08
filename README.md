@@ -228,6 +228,30 @@ npx wrangler d1 execute book --local --file=schema.sql
 
 如需给后台登录与公开投稿增加 Cloudflare Turnstile 人机验证，请在 Cloudflare Turnstile 控制台创建站点后，将站点密钥配置为 `TURNSTILE_SITE_KEY`，机密密钥配置为 `TURNSTILE_SECRET_KEY`。两个变量都为空时会保持原流程；只配置其中一个会提示配置不完整。
 
+### 🤖 MCP 服务（AI 客户端接入）
+
+本站内置 MCP（Model Context Protocol）端点，AI 客户端（Claude Desktop、Cursor、OpenCode 等）可通过 Streamable HTTP 直接管理书签与分类。
+
+- **端点**：`https://你的域名/mcp`（仅 POST，无状态；GET 返回 405）
+- **认证**：请求头 `Authorization: Bearer <令牌>`
+- **令牌与开关**：后台 `设置 → MCP` 页签，可查看 / 复制 / 重置令牌、启停端点，并实时查看最近调用日志与客户端配置示例
+- **存储位置**：令牌保存在 KV 的 `mcp_auth_token` 键，启停状态保存在 `mcp_enabled` 键
+- **可用工具**：`nav_list_categories`、`nav_create_category`、`nav_update_category`、`nav_delete_category`、`nav_list_bookmarks`、`nav_create_bookmark`、`nav_update_bookmark`、`nav_delete_bookmark`、`nav_get_settings`、`nav_update_settings`、`nav_refresh_cache`
+
+客户端配置示例：
+
+```json
+{
+  "mcpServers": {
+    "iori-nav": {
+      "type": "streamable-http",
+      "url": "https://你的域名/mcp",
+      "headers": { "Authorization": "Bearer <令牌>" }
+    }
+  }
+}
+```
+
 ### 🕸️ 关系图谱
 
 后台顶部切换到 **关系图谱** 页签，即可查看由分类层级与书签归属构成的力导向图。分类节点按层级着色，书签节点围绕所属分类展开，节点大小会随连接数量变化。

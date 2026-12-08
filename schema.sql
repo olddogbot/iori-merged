@@ -89,4 +89,13 @@ CREATE INDEX IF NOT EXISTS idx_sync_sites_site ON bookmark_sync_sites(site_id);
 CREATE TABLE IF NOT EXISTS bookmark_sync_delete_guards (
   id TEXT PRIMARY KEY,
   is_current INTEGER NOT NULL CONSTRAINT bookmark_sync_delete_current CHECK (is_current = 1)
-);
+  );
+-- MCP 调用日志表（后台「设置 → MCP」实时展示）
+CREATE TABLE IF NOT EXISTS mcp_request_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tool TEXT,
+  status TEXT,
+  duration_ms INTEGER,
+  client TEXT,
+  create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );

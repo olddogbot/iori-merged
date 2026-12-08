@@ -628,6 +628,7 @@
             <button class="settings-tab-btn" data-tab="ai-settings">AI</button>
             <button class="settings-tab-btn" data-tab="backup-settings">备份</button>
             <button class="settings-tab-btn" data-tab="sync-settings">同步</button>
+            <button class="settings-tab-btn" data-tab="mcp-settings">MCP</button>
           </div>
 
           <!-- 首页设置内容 -->
@@ -1503,6 +1504,79 @@
               </div>
             </div>
           </div>
+
+          <!-- MCP 设置内容 -->
+          <div id="mcp-settings" class="settings-tab-content">
+            <div class="p-3 bg-gray-50 rounded border border-gray-100 mb-3">
+              <div class="flex items-center justify-between mb-3 border-b border-gray-200 pb-1">
+                <h4 class="text-sm font-bold text-gray-700">MCP 服务（面向 AI 客户端）</h4>
+                <span id="mcpStatusBadge" class="text-xs text-gray-500">加载中…</span>
+              </div>
+              <div class="space-y-3">
+                <div>
+                  <label for="mcpEndpointInput" class="text-xs text-gray-500 block mb-1">MCP 端点（Streamable HTTP）</label>
+                  <div class="flex gap-2">
+                    <input type="text" id="mcpEndpointInput" readonly class="w-full text-sm p-2 border rounded bg-white font-mono">
+                    <button type="button" id="mcpCopyEndpointBtn" class="button-secondary">复制</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="mcpTokenInput" class="text-xs text-gray-500 block mb-1">访问令牌（Authorization: Bearer …）</label>
+                  <div class="flex gap-2">
+                    <input type="password" id="mcpTokenInput" readonly class="w-full text-sm p-2 border rounded bg-white font-mono" autocomplete="off">
+                    <button type="button" id="mcpToggleTokenBtn" class="button-secondary">显示</button>
+                    <button type="button" id="mcpCopyTokenBtn" class="button-secondary">复制</button>
+                    <button type="button" id="mcpRegenerateTokenBtn" class="button-secondary">重置</button>
+                  </div>
+                  <p class="form-hint">令牌保存在 KV 的 <code>mcp_auth_token</code> 键中；重置后旧令牌立即失效。</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="checkbox" id="mcpEnabledToggle">
+                  <label for="mcpEnabledToggle" class="text-sm text-gray-700">启用 MCP 端点</label>
+                  <span class="form-hint">（关闭后所有 MCP 请求返回 403）</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 bg-gray-50 rounded border border-gray-100 mb-3">
+              <div class="flex items-center justify-between mb-2 border-b border-gray-200 pb-1">
+                <h4 class="text-sm font-bold text-gray-700">客户端配置示例</h4>
+                <button type="button" id="mcpCopyClientConfigBtn" class="button-secondary">复制 JSON</button>
+              </div>
+              <pre id="mcpClientConfig" class="text-xs bg-white border rounded p-2 overflow-auto" style="max-height: 160px;"></pre>
+            </div>
+
+            <div class="p-3 bg-gray-50 rounded border border-gray-100 mb-3">
+              <h4 class="text-sm font-bold text-gray-700 mb-2 border-b border-gray-200 pb-1">可用工具 <span id="mcpToolCount" class="text-xs font-normal text-gray-500"></span></h4>
+              <div id="mcpToolsList" class="space-y-2 text-xs"></div>
+            </div>
+
+            <div class="p-3 bg-gray-50 rounded border border-gray-100">
+              <div class="flex items-center justify-between mb-2 border-b border-gray-200 pb-1">
+                <h4 class="text-sm font-bold text-gray-700">最近调用记录 <span class="text-xs font-normal text-gray-500">（打开本页签时每 5 秒自动刷新）</span></h4>
+                <div class="flex gap-2">
+                  <button type="button" id="mcpRefreshLogBtn" class="button-secondary">刷新</button>
+                  <button type="button" id="mcpClearLogBtn" class="button-secondary">清空</button>
+                </div>
+              </div>
+              <div class="overflow-auto" style="max-height: 220px;">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr>
+                      <th class="p-1 border-b">时间 (UTC)</th>
+                      <th class="p-1 border-b">工具</th>
+                      <th class="p-1 border-b">状态</th>
+                      <th class="p-1 border-b">耗时</th>
+                      <th class="p-1 border-b">客户端</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mcpLogBody">
+                    <tr><td colspan="5" class="p-2 text-gray-400">加载中…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="modal-footer">
@@ -1828,7 +1902,8 @@
   <script src="/js/admin-settings-backup-ui.js?v=68eb553d"></script>
   <script src="/js/admin-settings-backup.js?v=6673ac41"></script>
   <script src="/js/admin-settings-sync.js?v=f8804fdc"></script>
-  <script src="/js/admin-settings.js?v=636689c0"></script>
+  <script src="/js/admin-settings-mcp.js?v=f6b2f2b4"></script>
+  <script src="/js/admin-settings.js?v=ef24e33c"></script>
   <script src="/js/admin-import-export.js?v=443f2c90"></script>
 </body>
 
