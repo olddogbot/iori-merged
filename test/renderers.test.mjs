@@ -345,18 +345,16 @@ test('style one and two top navigation aligns with the action row without changi
   assert.doesNotMatch(desktopAlignmentBlock, /\.nav-btn|background|border-radius|color/);
 });
 
-test('external search inherits bookmark title colors but keeps selected state blue', () => {
+test('external search uses quiet navigation controls while retaining accessible selected state', () => {
   const homeCss = readFileSync('public/css/style.css', 'utf8');
   const previewCss = readFileSync('public/css/admin-preview-controls.css', 'utf8');
 
   assert.match(homeCss, /body:not\(\.desktop-page-style3\)\s*\{[^}]*--search-engine-text-color:\s*var\(--desktop-card-title-color, #111827\)/);
   assert.match(homeCss, /body\.desktop-page-style3\s*\{[^}]*--search-engine-text-color:\s*var\(--desktop-card-title-color, rgba\(255, 255, 255, 0\.92\)\)/);
   assert.match(homeCss, /body:not\(\.mobile-page-style3\)\s*\{[^}]*--search-engine-text-color:\s*var\(--mobile-card-title-color, #111827\)/);
-  assert.match(homeCss, /\.search-engine-option\s*\{[^}]*color:\s*var\(--search-engine-text-color, #111827\)\s*!important/);
-  assert.match(homeCss, /\.search-engine-option\s*\{[^}]*border-radius:\s*0\s*!important;[^}]*background:\s*transparent\s*!important/);
-  assert.match(homeCss, /\.search-engine-option::after\s*\{[^}]*background:\s*#399dff/);
-  // 默认态跟标题色，选中态固定强调蓝
-  assert.match(homeCss, /body \.search-engine-option\.active\s*\{[^}]*color:\s*#399dff\s*!important;[^}]*background:\s*transparent\s*!important/);
+  assert.match(homeCss, /\.search-engine-wrapper\s*\{[^}]*background:\s*rgba\(15, 23, 42, 0\.5\)/);
+  assert.match(homeCss, /\.search-engine-option\s*\{[^}]*color:\s*#ffffff\s*!important/);
+  assert.match(homeCss, /body \.search-engine-option\.active\s*\{[^}]*color:\s*#1f4f70\s*!important;[^}]*background:\s*#ffffff\s*!important/);
   assert.match(previewCss, /\.home-live-preview:not\(\.uses-card-style-3\) \.search-engine-option\s*\{[^}]*color:\s*#111827\s*!important/);
   assert.match(previewCss, /\.home-live-preview\.uses-card-style-3 \.search-engine-option\s*\{[^}]*color:\s*rgba\(255, 255, 255, 0\.92\)\s*!important/);
   assert.match(previewCss, /\.home-live-preview \.search-engine-option,[\s\S]*?border-radius:\s*0\s*!important;[\s\S]*?background:\s*transparent\s*!important/);
