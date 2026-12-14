@@ -9,7 +9,7 @@
 .category-hint {
   margin: 0;
   font-size: 0.85rem;
-  color: #6c757d;
+  color: #5f6b7a;
 }
 #refreshCategories {
   background-color: #f8f9fa;
@@ -58,7 +58,7 @@
   font-size: 0.8rem;
 }
 .edit-btn {
-  background-color: #17a2b8; /* 编辑按钮颜色 */
+  background-color: #2c6e9b; /* 编辑按钮颜色 */
 }
 
 .del-btn {
